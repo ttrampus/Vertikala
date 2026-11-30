@@ -72,7 +72,7 @@ async function uploadThumb(file, fileName) {
     if (!blob) return;
     await supabase.storage
       .from("blog-images")
-      .upload(thumbPath(fileName), blob, { upsert: true, contentType: "image/jpeg" });
+      .upload(thumbPath(fileName), blob, { upsert: true, contentType: "image/jpeg", cacheControl: "31536000" });
   } catch {
     // Undecodable (e.g. HEIC) or upload hiccup — the original still works.
   } finally {
@@ -89,7 +89,7 @@ export async function uploadToSupabase(file, folder = "inline") {
   let uploadError = null;
   for (let attempt = 1; attempt <= 3; attempt++) {
     const { error } = await supabase.storage
-      .from("blog-images").upload(fileName, file, { upsert: false });
+      .from("blog-images").upload(fileName, file, { upsert: false, cacheControl: "31536000" });
     uploadError = error;
     if (!error) break;
     if (attempt < 3) await new Promise((r) => setTimeout(r, 1000 * attempt));
