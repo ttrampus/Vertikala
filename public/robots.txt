@@ -1,0 +1,9 @@
+# Meta's AI/search crawlers load every photo on the site over and over and used
+# up most of the monthly image bandwidth. facebookexternalhit (link previews on
+# Facebook, Messenger, WhatsApp) is a different crawler and stays allowed.
+User-agent: meta-webindexer
+User-agent: meta-externalagent
+Disallow: /
+
+User-agent: *
+Disallow:

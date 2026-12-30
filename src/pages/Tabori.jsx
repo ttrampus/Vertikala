@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { ThemeCtx } from "@/lib/ThemeContext";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
+import { useAdminGuard } from "@/lib/useAdminGuard";
 import { uploadToSupabase } from "@/lib/uploadToSupabase";
 import { thumbUrl } from "@/lib/thumbs";
 import HeroBg from "@/components/HeroBg";
@@ -35,6 +36,7 @@ export default function Tabori() {
   const theme = useContext(ThemeCtx);
   const navigate = useNavigate();
   const { user, isAdmin, profile } = useAuth();
+  const adminGuard = useAdminGuard();
   // Pinning is admin/owner only — NOT a camp's own creator (who may still edit
   // the camp). Enforced here in the UI and server-side by the camps_guard_pin
   // trigger, so a crafted API request can never set these columns either.
@@ -86,6 +88,7 @@ export default function Tabori() {
   const canManage = (c) => isAdmin || (user && c.created_by_id === user.id);
 
   const openAddForm = () => {
+    if (!adminGuard()) return; // only admins add camps
     setEditingId(null);
     origPinnedAt.current = null;
     setForm(EMPTY_FORM);
@@ -94,6 +97,7 @@ export default function Tabori() {
   };
 
   const openEditForm = (c) => {
+    if (c.created_by_id !== user?.id && !adminGuard()) return;
     setEditingId(c.id);
     origPinnedAt.current = c.pinned_at || null;
     setForm({
@@ -180,6 +184,7 @@ export default function Tabori() {
   };
 
   const deleteCamp = async (c) => {
+    if (c.created_by_id !== user?.id && !adminGuard()) return;
     const { error } = await supabase.from("camps").delete().eq("id", c.id);
     if (error) {
       alert("Brisanje ni uspelo: " + error.message);

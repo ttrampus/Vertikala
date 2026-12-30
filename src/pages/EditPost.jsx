@@ -4,6 +4,7 @@ import FeaturedImagePicker from "@/components/FeaturedImagePicker";
 import { supabase } from "@/lib/supabaseClient";
 import { uploadToSupabase } from "@/lib/uploadToSupabase";
 import { useAuth } from "@/lib/AuthContext";
+import { useAdminGuard } from "@/lib/useAdminGuard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -268,6 +269,7 @@ export default function EditPost() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user, isAdmin, profile, isLoadingAuth } = useAuth();
+  const adminGuard = useAdminGuard();
   // Pin-to-top is an admin OR owner action. The server (blogpost_guard_pin
   // trigger) enforces the same rule, so this only governs whether the control
   // is shown — it is not the security boundary.
@@ -359,6 +361,8 @@ export default function EditPost() {
       .single();
     if (error) { console.error(error); navigate("/dashboard"); return; }
     if (data.created_by_id !== user.id && !isAdmin) { alert("Te objave ne morete urejati."); navigate("/dashboard"); return; }
+    // Someone else's post: ask for the 2FA code now, not after they have edited.
+    if (data.created_by_id !== user.id && !adminGuard()) return;
     // Remember the original pin timestamp so re-saving an already-pinned post
     // keeps its place (we don't bump pinned_at just because the post was edited).
     origPinnedAt.current = data.pinned_at || null;

@@ -4,6 +4,7 @@ import { ThemeCtx } from "@/lib/ThemeContext";
 import StatsSection from "@/components/StatsSection";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
+import { useAdminGuard } from "@/lib/useAdminGuard";
 import { thumbUrl } from "@/lib/thumbs";
 import { useIsPhone } from "@/lib/useMediaQuery";
 import CardImage from "@/components/CardImage";
@@ -53,6 +54,7 @@ export default function Vzponi() {
   const isPhone = useIsPhone();
   const navigate = useNavigate();
   const { user, profile, isAdmin } = useAuth();
+  const adminGuard = useAdminGuard();
 
   const [ascents, setAscents] = useState([]);
   const [climbPosts, setClimbPosts] = useState([]);
@@ -114,6 +116,7 @@ export default function Vzponi() {
   };
 
   const openEdit = (a) => {
+    if (a.created_by_id !== user?.id && !adminGuard()) return;
     setEditingId(a.id);
     setForm({
       date: a.date || "",
@@ -188,6 +191,7 @@ export default function Vzponi() {
   };
 
   const deleteAscent = async (a) => {
+    if (a.created_by_id !== user?.id && !adminGuard()) return;
     const { error } = await supabase.from("ascents").delete().eq("id", a.id);
     if (error) {
       alert("Brisanje ni uspelo: " + error.message);

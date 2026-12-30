@@ -2,6 +2,7 @@ import { useState, useEffect, useContext } from "react";
 import { ThemeCtx } from "@/lib/ThemeContext";
 import HeroBg from "@/components/HeroBg";
 import { useAuth } from "@/lib/AuthContext";
+import { useAdminGuard } from "@/lib/useAdminGuard";
 import { Pencil } from "lucide-react";
 import AboutEditForm from "@/components/AboutEditForm";
 import { DEFAULT_ABOUT } from "@/lib/aboutContent";
@@ -21,6 +22,7 @@ const statRadius = (i, n) => {
 export default function About() {
   const theme = useContext(ThemeCtx);
   const { isAdmin } = useAuth();
+  const adminGuard = useAdminGuard();
   const [visible, setVisible] = useState({});
   const { content, editing, setEditing, saving, error, setError, save } =
     usePageContent("about", DEFAULT_ABOUT);
@@ -132,7 +134,7 @@ export default function About() {
       </div>
       {isAdmin && !editing && (
         <button
-          onClick={() => setEditing(true)}
+          onClick={() => adminGuard() && setEditing(true)}
           style={{
             position: 'fixed', right: '20px', bottom: '20px', zIndex: 90,
             display: 'flex', alignItems: 'center', gap: '8px',

@@ -4,6 +4,7 @@ import { ThemeCtx } from "@/lib/ThemeContext";
 import StatsSection from "@/components/StatsSection";
 import HeroBg from "@/components/HeroBg";
 import { useAuth } from "@/lib/AuthContext";
+import { useAdminGuard } from "@/lib/useAdminGuard";
 import { Pencil, Mail, Phone, MapPin, TriangleAlert } from "lucide-react";
 import SchoolEditForm from "@/components/SchoolEditForm";
 import { DEFAULT_SCHOOL, initialsFrom } from "@/lib/schoolContent";
@@ -25,6 +26,7 @@ export default function AlpineSchool() {
   const theme = useContext(ThemeCtx);
   const navigate = useNavigate();
   const { isAdmin } = useAuth();
+  const adminGuard = useAdminGuard();
   const [visible, setVisible] = useState({});
 
   // Content lives in site_content; the defaults in code are what renders until
@@ -178,7 +180,7 @@ export default function AlpineSchool() {
       </div>
       {isAdmin && !editing && (
         <button
-          onClick={() => setEditing(true)}
+          onClick={() => adminGuard() && setEditing(true)}
           style={{
             position: 'fixed', right: '20px', bottom: '20px', zIndex: 90,
             display: 'flex', alignItems: 'center', gap: '8px',

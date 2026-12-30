@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
+import { safeNextPath } from "@/lib/useAdminGuard";
 import { Loader2, ShieldCheck, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +12,9 @@ import { Input } from "@/components/ui/input";
 // no factor yet → enrollment (QR + code); factor already set up → a code prompt.
 // Once verified, the whole session is AAL2, so this passes for the rest of it.
 export default function AdminMfaGate({ children }) {
-  const { profile } = useAuth();
+  const { profile, isAdminVerified } = useAuth();
+  const [searchParams] = useSearchParams();
+  const next = safeNextPath(searchParams.get("next")); // page that asked for the code
   const mfaExempt = profile?.mfa_exempt === true; // per-account break-glass
   const [phase, setPhase] = useState("checking"); // checking | enroll | challenge | ok | error
   const [factorId, setFactorId] = useState(null);
@@ -77,9 +81,14 @@ export default function AdminMfaGate({ children }) {
     }
   };
 
-  if (phase === "ok") return children;
+  if (phase === "ok") {
+    if (!next) return children;
+    // Wait for the verified session to reach AuthContext, or that page would
+    // send the admin straight back here.
+    if (isAdminVerified) return <Navigate to={next} replace />;
+  }
 
-  if (phase === "checking") {
+  if (phase === "checking" || phase === "ok") {
     return (
       <div className="fixed inset-0 flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />

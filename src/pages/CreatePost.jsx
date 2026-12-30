@@ -389,7 +389,9 @@ export default function CreatePost() {
       // to select=* on the insert's return representation, which errors
       // against a table that only has column-level grants. We only need the
       // new row's id anyway, to navigate to it below.
-      const row = { title: form.title, summary: form.summary, content: form.content, featured_image: form.featured_image, focal_point: form.focal_point, images: form.images, tags: form.tags, category: form.category, climb_metadata: climbMeta, is_public: form.is_public, status, created_by_id: user.id, created_by: user.email, author_email: user.email, author_name: profile?.display_name || user.email };
+      // Never put an email in created_by or author_name: both are publicly
+      // readable. author_email is the private one.
+      const row = { title: form.title, summary: form.summary, content: form.content, featured_image: form.featured_image, focal_point: form.focal_point, images: form.images, tags: form.tags, category: form.category, climb_metadata: climbMeta, is_public: form.is_public, status, created_by_id: user.id, author_email: user.email, author_name: profile?.display_name || "Član kluba" };
       // Only admins/owner may set pin columns; the guard trigger would null a
       // non-privileged attempt on insert anyway.
       if (canPin && form.pinned) {

@@ -3,9 +3,22 @@ import { supabase } from "@/lib/supabaseClient";
 
 const AuthContext = createContext();
 
+// Assurance level straight from the session's token. Not read through
+// supabase.auth.mfa here: calling back into the auth client from inside
+// onAuthStateChange can deadlock on its session lock.
+function tokenAal(session) {
+  try {
+    const payload = session.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(payload)).aal || null;
+  } catch {
+    return null;
+  }
+}
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [aal, setAal] = useState(null); // "aal2" once the 2FA code was entered
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
@@ -21,6 +34,7 @@ export const AuthProvider = ({ children }) => {
       const u = session?.user ?? null;
       setUser(u);
       setIsAuthenticated(!!u);
+      setAal(tokenAal(session));
       setIsLoadingAuth(false);
       if (!u) setIsLoadingProfile(false);
     });
@@ -85,6 +99,9 @@ useEffect(() => {
 
   // ✅ IMPORTANT FIX: wait for profile too
   const isAdmin = profile?.role === "admin";
+  // Mirrors is_admin_mfa() in the database, which is what actually enforces it:
+  // editing other people's content needs a 2FA-verified admin session.
+  const isAdminVerified = isAdmin && (aal === "aal2" || profile?.mfa_exempt === true);
 
   const isLoading = isLoadingAuth || isLoadingProfile;
   return (
@@ -97,6 +114,7 @@ useEffect(() => {
         isLoadingProfile,
         authError,
         isAdmin,
+        isAdminVerified,
         login,
         logout,
         setAuthError,
