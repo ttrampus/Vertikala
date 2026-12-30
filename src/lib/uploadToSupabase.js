@@ -70,9 +70,13 @@ async function uploadThumb(file, fileName) {
     canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", THUMB_QUALITY));
     if (!blob) return;
-    await supabase.storage
+    // upsert must stay false: overwriting needs SELECT/UPDATE rights on storage
+    // that members don't have, so every thumb upload was silently refused and
+    // the cards loaded full-size photos. The name is unique anyway.
+    const { error } = await supabase.storage
       .from("blog-images")
-      .upload(thumbPath(fileName), blob, { upsert: true, contentType: "image/jpeg", cacheControl: "31536000" });
+      .upload(thumbPath(fileName), blob, { upsert: false, contentType: "image/jpeg", cacheControl: "31536000" });
+    if (error) console.warn("Thumb upload failed:", error.message);
   } catch {
     // Undecodable (e.g. HEIC) or upload hiccup — the original still works.
   } finally {
